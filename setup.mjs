@@ -2,8 +2,8 @@
 import {createServer} from 'node:http';
 import {execFile, spawn} from 'node:child_process';
 import {promisify} from 'node:util';
-import {randomBytes} from 'node:crypto';
-import {existsSync, lstatSync, mkdtempSync, readFileSync, realpathSync, rmSync} from 'node:fs';
+import {createHash, randomBytes} from 'node:crypto';
+import {existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync} from 'node:fs';
 import {homedir, tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 
@@ -11,7 +11,6 @@ const exec = promisify(execFile);
 const here = import.meta.dirname;
 const source = join(here, 'skills/devmemory');
 const cli = 'scripts/devmemory.mjs';
-const agents = ['codex', 'claude-code'];
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/ui.css', ['ui.css', 'text/css']],
@@ -21,48 +20,78 @@ const assets = new Map([
   ['/manrope.woff2', ['manrope.woff2', 'font/woff2']],
 ]);
 const error = (status, message) => Object.assign(new Error(message), {status});
-const places = home => ({
-  codex: join(home, '.agents/skills/devmemory'),
-  'claude-code': join(home, '.claude/skills/devmemory'),
-});
+// Snapshot of getSupportedAgents() from the pinned Skills CLI. Only named global
+// targets are accepted. Browser input never provides directories or commands.
+const registry = JSON.parse(readFileSync(join(here,'web/agents.json'),'utf8'));
+const catalog = registry.agents.map(agent => agent.id === 'hermes-agent' && process.platform === 'win32'
+  ? {...agent, dir:'AppData/Local/hermes/skills'} : agent);
+const agents = new Map(catalog.map(agent=>[agent.id,agent]));
+const place = (home,id) => join(home, agents.get(id).dir, 'devmemory');
+const files = ['SKILL.md','agents/openai.yaml',cli];
+const originalRelease = 'a9375559010ca3185cb8feeccfecffc4d90140e00ade493f7165ec4abbefb9fe';
+function fingerprint(dir) {
+  const hash = createHash('sha256');
+  for (const file of files) {
+    const stat=lstatSync(join(dir,file));
+    if (!stat.isFile() || stat.nlink !== 1 || stat.size > 256*1024) return null;
+    hash.update(readFileSync(join(dir,file),'utf8').replaceAll('\r\n','\n')).update('\0');
+  }
+  return hash.digest('hex');
+}
+const release = fingerprint(source);
+function inspect(dir) {
+  try {
+    const root = lstatSync(dir,{throwIfNoEntry:false});
+    if (!root) return 'available';
+    if (!root.isDirectory()) return 'different';
+    for (const part of ['scripts','agents']) {
+      if (!lstatSync(join(dir,part)).isDirectory()) return 'different';
+    }
+    const digest = fingerprint(dir);
+    if (digest && digest === release) return 'installed';
+    // Offer upgrades only for pristine 1.0.0 copies, never a modified folder.
+    if (digest === originalRelease && readdirSync(dir).length === 3 &&
+        ['agents','scripts'].every(name => readdirSync(join(dir,name)).length === 1)) return 'upgrade';
+    return 'different';
+  } catch { return 'different'; }
+}
 function status(home) {
-  const result = {};
-  for (const [id,dir] of Object.entries(places(home))) {
-    try {
-      if (!lstatSync(dir,{throwIfNoEntry:false})) result[id] = 'available';
-      else {
-        const same = ['SKILL.md','agents/openai.yaml',cli].every(path =>
-          readFileSync(join(dir,path)).equals(readFileSync(join(source,path))));
-        result[id] = same ? 'installed' : 'different';
-      }
-    } catch { result[id] = 'different'; }
+  const result = {}, cache = new Map();
+  for (const {id} of catalog) {
+    const dir=place(home,id);
+    if (!cache.has(dir)) cache.set(dir,inspect(dir));
+    result[id]=cache.get(dir);
   }
   return result;
 }
 
 function validated(body) {
   const ids = body?.agents;
-  if (!Array.isArray(ids) || !ids.length || ids.length > 2 ||
-      new Set(ids).size !== ids.length || !ids.every(id=>agents.includes(id))) {
-    throw error(400,'Choose Codex, Claude Code, or both.');
+  if (!Array.isArray(ids) || !ids.length || ids.length > agents.size ||
+      new Set(ids).size !== ids.length || !ids.every(id=>agents.has(id))) {
+    throw error(400,'Choose one or more agents from the catalog.');
   }
   return ids;
 }
 
-async function install(home, ids) {
+async function install(home, ids, update) {
   const state = status(home);
   if (ids.some(id => state[id] === 'different')) {
     throw error(409,'A different DevMemory installation exists. Back it up and review the update in the terminal.');
   }
-  const needed = ids.filter(id=>state[id] === 'available');
+  if (ids.some(id => state[id] === 'upgrade') && update !== true) {
+    throw error(409,'Choose Update & test to replace the original 1.0.0 skill files.');
+  }
+  const needed = ids.filter(id=>state[id] !== 'installed');
   if (!needed.length) return state;
-  const args = ['--yes','skills@1.13.1','add','./skills/devmemory','-g',
+  const args = ['--yes','skills@'+registry.version,'add','./skills/devmemory','-g',
     ...needed.flatMap(id=>['-a',id]),'--skill','devmemory','--copy','--no-telemetry','--no-config','-y'];
   // Prefer the npx distribution paired with the running Node executable, including Windows.
   const native = join(dirname(process.execPath), process.platform === 'win32' ? '' : '../lib', 'node_modules/npm/bin/npx-cli.js');
   const useNode = existsSync(native);
   const env = {...process.env, HOME:home, USERPROFILE:home, CLAUDE_CONFIG_DIR:join(home,'.claude'),
-    CODEX_HOME:join(home,'.codex'), DISABLE_TELEMETRY:'1'};
+    CODEX_HOME:join(home,'.codex'), OPENCLAW_STATE_DIR:dirname(dirname(place(home,'openclaw'))),
+    HERMES_HOME:dirname(dirname(place(home,'hermes-agent'))), DISABLE_TELEMETRY:'1'};
   try {
     await exec(useNode ? process.execPath : 'npx', useNode ? [native,...args] : args,
       {cwd:here,env,timeout:120000,windowsHide:true});
@@ -81,24 +110,35 @@ async function checkMemory(home, ids, mode, note) {
   }
   note = note.trim();
   if (!['sample','installed'].includes(mode)) throw error(400,'Invalid test mode.');
-  if (mode === 'installed' && ids.some(id => status(home)[id] !== 'installed')) {
+  const state = mode === 'installed' ? status(home) : null;
+  if (state && ids.some(id => state[id] !== 'installed')) {
     throw error(409, 'The selected copies must match this release. Install them or run a sample.');
   }
-  const paths = ids.map(id => join(mode === 'installed' ? places(home)[id] : source, cli));
+  const paths = [...new Set(ids.map(id => join(state ? place(home,id) : source, cli)))];
+  const rules = ['agents'];
+  if (ids.includes('claude-code')) rules.push('claude');
+  if (ids.includes('gemini-cli')) rules.push('gemini');
   const root = mkdtempSync(join(tmpdir(),'devmemory-check-'));
   const env = {...process.env, GIT_CEILING_DIRECTORIES:dirname(root)};
   for (const key of ['GIT_DIR','GIT_WORK_TREE','GIT_INDEX_FILE','GIT_COMMON_DIR','NODE_OPTIONS']) delete env[key];
   const invoke = async (path,...args) => (await exec(process.execPath, [path,...args],
     {cwd:root,env,timeout:20000,windowsHide:true})).stdout;
   try {
-    await invoke(paths[0],'init');
-    if (!existsSync(join(root,'AGENTS.md')) || !existsSync(join(root,'CLAUDE.md'))) throw Error();
+    await invoke(paths[0],'init','--rules',rules.join(','));
+    for(const rule of ['agents','claude','gemini']){
+      if (existsSync(join(root,rule.toUpperCase()+'.md')) !== rules.includes(rule)) throw Error();
+    }
     await invoke(paths[0],'save','Saved a project decision','Local memory test',note,'src/checkout.ts');
-    const brief = await invoke(paths.at(-1),'start');
-    const found = await invoke(paths.at(-1),'find',note);
     const entry = JSON.parse(readFileSync(join(root,'.devmemory/sessions.jsonl'),'utf8'));
-    if (entry.next !== note || !brief.includes(note) || !found.includes(note)) throw Error();
-    return {mode, note:entry.next, checks:['init','save','start','find']};
+    if (entry.next !== note) throw Error();
+    // Multiple agents may read the same physical copy. Exercise each distinct
+    // installation once, including selections between the first and last.
+    for (const path of paths) {
+      const brief = await invoke(path,'start');
+      const found = await invoke(path,'find',note);
+      if (!brief.includes(note) || !found.includes(note)) throw Error();
+    }
+    return {mode,note:entry.next,copies:paths.length,rules:rules.join(','),checks:['init','save','start','find']};
   } catch {
     throw error(500,'The memory test failed. Check Node.js and write access to your temporary folder.');
   } finally { rmSync(root,{recursive:true,force:true}); }
@@ -141,6 +181,7 @@ export async function startServer({home=homedir()}={}) {
         throw error(403,'Reopen the private setup link printed in your terminal.');
       }
       touch();
+      if (req.method === 'GET' && req.url === '/api/agents') return reply(200,catalog);
       if (req.method === 'GET' && req.url === '/api/status') return reply(200, status(home));
       if (req.method !== 'POST' || req.headers.origin !== origin ||
           req.headers['content-type']?.split(';')[0] !== 'application/json') throw error(403,'Invalid request.');
@@ -150,7 +191,7 @@ export async function startServer({home=homedir()}={}) {
       const ids = validated(body);
       busy = true;
       try {
-        if (req.url === '/api/install') return reply(200,await install(home,ids));
+        if (req.url === '/api/install') return reply(200,await install(home,ids,body.update));
         if (req.url === '/api/test') return reply(200,await checkMemory(home,ids,body.mode ?? 'sample',body.note));
         throw error(404,'Not found.');
       } finally { busy = false; }

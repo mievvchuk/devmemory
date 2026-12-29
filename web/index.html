@@ -19,6 +19,14 @@
   <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
   <symbol id="file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM13 3v6h6M8 13h7M8 17h4"/></symbol>
   <symbol id="folder" viewBox="0 0 24 24"><path d="M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM2 10h20"/></symbol>
+  <symbol id="logo-codex" viewBox="0 0 34 34"><path d="M10 25c-5 0-8-4-8-8a8 8 0 0 1 5-8c2-6 11-7 15-3a8 8 0 0 1 8 9c4 7-3 15-10 13-4 3-9 1-10-3Z"/><path d="m10 13 4 4-4 4m8 0h6"/></symbol>
+  <symbol id="logo-claude-code" viewBox="0 0 32 32"><path d="m16 2 0 28M2 16h28M9 4l14 24M4 9l24 14M4 23 28 9M9 28 23 4"/></symbol>
+  <symbol id="logo-cursor" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M16 1 30 9v15L16 32 2 24V9Zm0 3L6 10h19Zm-12 8v10l11 6Zm4 0 8 14 8-14Z" fill-rule="evenodd"/></symbol>
+  <symbol id="logo-gemini-cli" viewBox="0 0 32 32"><defs><linearGradient id="spectrum" x1="0" y1="1" x2=".85" y2="0"><stop stop-color="#17bba5"/><stop offset=".47" stop-color="#4481fa"/><stop offset=".8" stop-color="#9960df"/><stop offset="1" stop-color="#fc6469"/></linearGradient></defs><path d="M16 0Q18 14 32 16Q18 18 16 32Q14 18 0 16Q14 14 16 0" stroke="none" fill="url(#spectrum)"/></symbol>
+  <symbol id="logo-github-copilot" viewBox="0 0 32 32"><path d="M5 15v-5q2-6 11-6t11 6v5l3 3v5l-3 1q-11 8-22 0l-3-1v-5z"/><path d="M6 9q5-4 10 0-1 8-8 6-3-1-2-6zm20 0q-5-4-10 0 1 8 8 6 3-1 2-6zM13 20v3m6-3v3"/></symbol>
+  <symbol id="logo-opencode" viewBox="0 0 32 32"><path fill="#272e35" stroke="none" fill-rule="evenodd" d="M3 2H29V30H3ZM10 9V23H22V9Z"/><path fill="#a8aab2" stroke="none" d="M10 9H22V21H10Z"/></symbol>
+  <symbol id="logo-windsurf" viewBox="0 0 32 32"><path d="M2 9v10c0 6 7 7 7-1v-5c0-8 7-7 7 0v6c0 7 7 7 7-1v-5c0-5 4-6 7-4" stroke-width="4"/></symbol>
+  <symbol id="logo-cline" viewBox="0 0 32 32"><rect x="4" y="8" width="24" height="19" rx="6"/><path d="M16 8V4M12 3h8M1 15v5m30-5v5M11 15v5m10-5v5"/></symbol>
 </svg>
 <header class="top"><div class="wrap">
   <div class="brand"><img src="/icon.svg" alt="" width="36" height="36">DevMemory<span>Setup</span></div>
@@ -33,26 +41,27 @@
     </div>
     <div id="pick">
       <h1>Choose your agents</h1>
-      <p class="lead">Install DevMemory once for all your projects. Choose both agents to share context between them.</p>
-      <fieldset id="targets" disabled>
-        <legend class="sr-only">Install for</legend>
+      <p class="lead">Pick the tools you work with. They can share the same project notes, even when you switch agents.</p>
+      <div class="catalog-tools">
+        <label class="search"><svg aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5 5"/></svg><input id="search" type="search" aria-label="Search agents" placeholder="Search agents" disabled></label>
+        <button id="filter" aria-pressed="false" title="Show only selected agents" disabled>0 selected</button>
+        <button id="clear" disabled>Clear</button>
+      </div>
+      <div id="list">
+        <fieldset id="targets" disabled>
+          <legend class="sr-only">Install for</legend>
+        </fieldset>
+        <p id="empty" role="status" hidden>No matching agents. Try another name.</p>
+      </div>
+      <template id="card">
         <label class="agent">
-          <input type="checkbox" value="codex" checked>
-          <span class="app-icon codex" aria-hidden="true">
-            <svg viewBox="0 0 34 34"><path d="M10 25c-5 0-8-4-8-8a8 8 0 0 1 5-8c2-6 11-7 15-3a8 8 0 0 1 8 9c4 7-3 15-10 13-4 3-9 1-10-3Z"/><path d="m10 13 4 4-4 4m8 0h6"/></svg>
-          </span>
-          <span class="name">Codex<code>$devmemory</code></span>
-          <span class="installed"></span><span class="box"><svg><use href="#check"/></svg></span>
+          <input type="checkbox">
+          <span class="app-icon" aria-hidden="true"></span>
+          <span class="name"><span></span><small class="installed"></small></span>
+          <span class="box"><svg><use href="#check"/></svg></span>
         </label>
-        <label class="agent">
-          <input type="checkbox" value="claude-code" checked>
-          <span class="app-icon claude" aria-hidden="true">
-            <svg viewBox="0 0 32 32"><path d="m16 2 0 28M2 16h28M9 4l14 24M4 9l24 14M4 23 28 9M9 28 23 4"/></svg>
-          </span>
-          <span class="name">Claude Code<code>/devmemory</code></span>
-          <span class="installed"></span><span class="box"><svg><use href="#check"/></svg></span>
-        </label>
-      </fieldset>
+      </template>
+      <div class="sr-only" id="matches" role="status"></div>
       <div class="actions">
         <button class="primary" id="install" disabled><span>Install &amp; test</span><svg><use href="#arrow"/></svg></button>
         <button class="secondary" id="trial" disabled><svg><use href="#test"/></svg>Try without installing</button>
@@ -71,7 +80,10 @@
         </div>
       </form>
       <p class="caption">This test uses temporary files and makes no AI calls.</p>
-      <section id="next" hidden><h2>Start in your project</h2><div id="commands"></div></section>
+      <section id="next" hidden>
+        <div class="prompt-heading"><label for="client">Start in your project</label><select id="client"></select></div>
+        <button id="copyPrompt" title="Copy prompt"><code></code><svg aria-hidden="true"><use href="#copy"/></svg></button>
+      </section>
     </div>
     <p id="error" role="alert" hidden></p>
     <p id="progress" role="status" class="sr-only"></p>

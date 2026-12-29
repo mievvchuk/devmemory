@@ -386,3 +386,45 @@ test('the installed skill restores an existing encrypted backup and resumes afte
   run(dst.path(''),'save','Після відновлення','OK','Готово');
   assert.match(call(dst.path(''),['verify'],pass).stdout,/Збігається/);
 });
+
+test('agent-specific setup writes only requested rules and preserves existing context', t => {
+  const {run,call}=install(t);
+  const f=fixture(t);
+  const cwd=f.path('');
+  for (const invalid of ['custom','agents,../test','agents,agents','gemini','agents,']){
+    assert.equal(call(cwd,['init','--rules',invalid]).status,1);
+  }
+  assert.equal(existsSync(f.path('.devmemory')),false);
+  assert.match(run(cwd,'init','--dry-run','--rules','agents,gemini'),/GEMINI.md/);
+  assert.equal(existsSync(f.path('GEMINI.md')),false);
+  run(cwd,'init','--rules','agents');
+  assert.ok(existsSync(f.path('AGENTS.md')));
+  assert.equal(existsSync(f.path('CLAUDE.md')),false);
+  run(cwd,'save','Change','Tests','Continue here');
+  f.put('GEMINI.md','Keep my rules.\r\n');
+  run(cwd,'init','--rules','agents,gemini');
+  assert.equal(existsSync(f.path('CLAUDE.md')),false);
+  const gemini=f.read('GEMINI.md');
+  assert.match(gemini,/^Keep my rules\.\r\n.*devmemory.*start/s);
+  assert.doesNotMatch(gemini,/(?<!\r)\n/);
+  run(cwd,'init','--rules','agents,claude,gemini');
+  assert.equal(f.read('GEMINI.md'),gemini);
+  assert.match(f.read('CLAUDE.md'),/@AGENTS.md/);
+  assert.match(run(cwd,'start'),/Continue here/);
+});
+
+test('a user can restore an archive with a different set of agents', t => {
+  const {call,run}=install(t);
+  const src=fixture(t), dst=fixture(t), file=vault(t);
+  src.run('init');
+  src.run('save','Earlier session','OK','Check Gemini');
+  enable(src,file);
+  const here=dst.path('');
+  assert.equal(call(here,['restore',file,'--dry-run'],pass).status,1);
+  assert.equal(existsSync(dst.path('.devmemory')),false);
+  const result=call(here,['restore',file,'--rules','agents,gemini'],pass);
+  assert.equal(result.status,0,result.stderr);
+  assert.match(run(here,'start'),/Check Gemini/);
+  assert.match(dst.read('GEMINI.md'),/devmemory/);
+  assert.equal(existsSync(dst.path('CLAUDE.md')),false);
+});

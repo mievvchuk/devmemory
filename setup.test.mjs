@@ -76,6 +76,52 @@ test('checks installed copies and detects modified agent metadata', async t=>{
   assert.equal((await result.json()).note,'Перевірити оплату.');
   writeFileSync(join(home,'.agents/skills/devmemory/agents/openai.yaml'),'custom');
   const status=await (await request('/api/status')).json();
-  assert.deepEqual(status,{codex:'different','claude-code':'installed'});
+  assert.equal(status.codex,'different');
+  assert.equal(status.cursor,'different');
+  assert.equal(status['claude-code'],'installed');
   assert.equal((await request('/api/install',{agents})).status,409);
+});
+
+test('the installer exposes only globally installable Skills targets and groups shared paths',async t=>{
+  const {request}=await fixture(t);
+  const response=await request('/api/agents');
+  assert.equal(response.status,200);
+  const entries=await response.json();
+  assert.equal(entries.length,74);
+  const byId=new Map(entries.map(a=>[a.id,a]));
+  assert.equal(byId.size,entries.length);
+  assert.equal(new Set(entries.map(a=>a.dir)).size,24);
+  for(const {id,name,dir} of entries){
+    assert.match(id,/^[a-z0-9-]+$/);
+    assert.ok(name.length);
+    assert.match(dir,/^[.a-zA-Z0-9_-]+(?:\/[.a-zA-Z0-9_-]+)*\/skills$/);
+    assert.ok(!dir.split('/').includes('..'));
+  }
+  for(const id of ['codex','cursor','gemini-cli','github-copilot','opencode','windsurf','cline']){
+    assert.equal(byId.get(id).dir,'.agents/skills');
+  }
+  assert.equal(byId.get('continue').dir,'.continue/skills');
+  for(const id of ['replit','promptscript','eve','universal','constructor','../cursor','-g']){
+    assert.equal((await request('/api/install',{agents:[id]})).status,400);
+  }
+});
+
+test('a handoff covers every distinct installed copy, with the right project instructions',async t=>{
+  const {request,home}=await fixture(t);
+  const agents=['cursor','gemini-cli','opencode','continue','claude-code'];
+  const body={agents,mode:'installed',note:'Keep the line endings.'};
+  for(const prefix of ['.agents','.claude']){
+    cpSync(new URL('./skills/devmemory',import.meta.url),join(home,prefix,'skills/devmemory'),{recursive:true});
+  }
+  assert.equal((await request('/api/test',body)).status,409);
+  cpSync(new URL('./skills/devmemory',import.meta.url),join(home,'.continue/skills/devmemory'),{recursive:true});
+  const response=await request('/api/test',body);
+  assert.equal(response.status,200);
+  const result=await response.json();
+  assert.equal(result.copies,3);
+  assert.equal(result.rules,'agents,claude,gemini');
+  assert.equal(result.note,body.note);
+  const single=await (await request('/api/test',{...body,agents:['cursor','opencode']})).json();
+  assert.equal(single.copies,1);
+  assert.equal(single.rules,'agents');
 });

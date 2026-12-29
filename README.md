@@ -1,6 +1,8 @@
 # DevMemory
 
-**Pick up a project in Codex or Claude Code where you left it.** DevMemory keeps a short project map, the reasons behind decisions and the last handoff for each Git branch. Both agents can read the same notes when they work in the same checkout.
+**Start in Codex, continue in Cursor and pick up the same task in Claude Code.** DevMemory keeps a short project map, the reasons behind decisions and the last handoff for each Git branch. Agents working in the same checkout can read the same notes.
+
+The local installer lists **[74 coding agents](docs/agents.md)** from Skills 1.13.1, including Gemini CLI, GitHub Copilot, OpenCode, Windsurf and Cline.
 
 Install the skill once per computer. Enable it separately for each project. The memory tool runs locally with Node.js and needs no API key, database or background service.
 
@@ -12,13 +14,13 @@ npx --yes github:mievvchuk/devmemory
 
 [Browser setup](#browser-setup) · [Skills CLI](#install-with-the-skills-cli) · [First session](#start-in-your-project) · [Encrypted backups](#back-up-before-reinstalling-your-os) · [Recovery](#restore-on-a-new-computer)
 
-![DevMemory setup showing the Codex and Claude Code choices and the three local memory files](docs/images/setup.png)
+![Searchable agent picker with Codex, Claude Code and Gemini CLI selected](docs/images/setup.png)
 
 ## Before you start
 
 - Install [Node.js](https://nodejs.org/) **22.20.0 or newer** with npm and npx. The installer uses [Skills](https://github.com/vercel-labs/skills) 1.13.1.
 - Install [Git](https://git-scm.com/downloads) for installation from GitHub and branch-aware history. The memory commands also work in a plain directory.
-- Have Codex, Claude Code or both available for real sessions. You can try the local memory check before installing either agent.
+- For a real session, use an agent that can load a local SKILL.md, run Node.js and access your checkout. You can try the memory check before installing any agent.
 - Allow internet access for the initial download and Skills installation. The memory commands and browser test make no AI calls. Your chosen agent still uses its usual account and permissions.
 
 Check your tools in PowerShell, Terminal or another shell.
@@ -53,26 +55,36 @@ No `npm install` step is necessary. A browser tab opens on `127.0.0.1`. If it st
 
 ### Choose where to install
 
-| Your workflow | Select | Default skill directory |
+Codex and Claude Code are preselected on a fresh computer. Click **Clear** to start with an empty list. Scroll the cards or search by name or Skills ID. Your choices persist across searches. Click the selection count to review them before installing.
+
+| Agent | Skills ID | Default folder |
 | --- | --- | --- |
-| You use Codex | **Codex** | `~/.agents/skills/devmemory` |
-| You use Claude Code | **Claude Code** | `~/.claude/skills/devmemory` |
-| You switch between them on the same project | **Both** | Both directories above |
+| Codex | `codex` | `~/.agents/skills/devmemory` |
+| Claude Code | `claude-code` | `~/.claude/skills/devmemory` |
+| Cursor | `cursor` | `~/.agents/skills/devmemory` |
+| Gemini CLI | `gemini-cli` | `~/.agents/skills/devmemory` |
+| GitHub Copilot | `github-copilot` | `~/.agents/skills/devmemory` |
+| OpenCode | `opencode` | `~/.agents/skills/devmemory` |
+| Windsurf | `windsurf` | `~/.agents/skills/devmemory` |
+| Cline | `cline` | `~/.agents/skills/devmemory` |
 
-The setup page uses the default directories under your home folder. Use the terminal method if you have a custom agent configuration. These choices install the DevMemory skill only. They leave your agent applications and account settings alone.
+See the [full agent directory](docs/agents.md) for all 74 targets, installation flags and paths. The installer uses default profile paths. Use the terminal method for custom agent configurations.
 
-1. Select one or both agents. **Try without installing** runs the bundled code in a temporary project and leaves your agent folders alone.
-2. Choose **Install & test** to install with the Skills CLI in your user profile. Existing matching copies show **Run memory check**. Setup stops if a selected copy differs from this version.
+**Shared copy** means the current skill is already in a folder used by several agents. For example, choosing Codex and Cursor uses one folder. Adding Claude Code brings the total to two. Other tools that scan a shared folder can also discover the skill. The installer checks skill files independently of whether an agent application is installed.
+
+1. **Try without installing** runs the bundled code in a temporary project and leaves your agent folders alone.
+2. Choose **Install & test** to install with the Skills CLI. **Run memory check** checks matching copies. **Update & test** refreshes pristine v1.0 copies only after you click it. Custom copies show **Check version** and stay untouched.
 3. On **Test a handoff**, enter a short example such as `Keep invoice totals in cents. Test rounding at checkout.` Click **Run again**. Check that the same text appears below the results.
-4. Copy an initialization prompt and click **Finish**. **Exit** and Ctrl+C also stop the server. It shuts down after 15 minutes of inactivity.
+4. Under **Start in your project**, pick an agent from the menu and click its prompt to copy it. Send the prompt once in a new chat in the target project.
+5. Click **Finish**. **Exit** and Ctrl+C also stop the server. It shuts down after 15 minutes of inactivity.
 
-![Installed skill passing initialization, save, start and search with a note passed from the Codex copy to the Claude Code copy](docs/images/memory-check.png)
+![Checking two installed skill folders for three agents and copying an initialization prompt](docs/images/memory-check.png)
 
 ### What the four checks prove
 
-The installer creates a temporary project, runs `init` and `save`, then starts fresh processes for `start` and `find`. It compares your note with the journal, the new session brief and the search result. With both agents installed, it writes through the Codex copy and reads through the Claude Code copy. It removes the temporary project afterward.
+The installer creates a temporary project with the appropriate instruction files, runs `init` and `save` using one copy, then runs `start` and `find` in fresh processes through every distinct installed copy. It compares your note with the journal, each brief and each search result. It removes the temporary project afterward.
 
-This tests the actual memory scripts. To check that your agent loads the skill and follows the instructions, try the [two-session example](#try-a-real-handoff) below.
+These checks run local scripts. They do not open agent apps, make model calls or verify how each client discovers skills. Some clients need a restart, a trusted workspace or explicit permission to run tools. Try the [two-session example](#try-a-real-handoff) to verify the workflow inside your agent.
 
 ## Install with the Skills CLI
 
@@ -80,6 +92,12 @@ For a terminal-only installation, run the following command and review the confi
 
 ```sh
 npx skills@1.13.1 add mievvchuk/devmemory -g -a codex -a claude-code --skill devmemory --copy
+```
+
+Repeat `-a` for each agent you want. For example, this installs the skill for Cursor, Gemini CLI and GitHub Copilot.
+
+```sh
+npx skills@1.13.1 add mievvchuk/devmemory -g -a cursor -a gemini-cli -a github-copilot --skill devmemory --copy
 ```
 
 For one agent, use the matching command.
@@ -92,7 +110,7 @@ npx skills@1.13.1 add mievvchuk/devmemory -g -a codex --skill devmemory --copy
 npx skills@1.13.1 add mievvchuk/devmemory -g -a claude-code --skill devmemory --copy
 ```
 
-`-g` makes the skill available across projects in your user profile. `--copy` gives each agent its own files, so you can move the downloaded installer later. If you already downloaded the ZIP or cloned the repository, run this from the extracted root to use your local copy.
+`-g` makes the skill available across projects in your user profile. `--copy` puts the files in the selected skill directories, so you can move the downloaded installer later. If you already downloaded the ZIP or cloned the repository, run this from the extracted root to use your local copy.
 
 ```sh
 npx skills@1.13.1 add ./skills/devmemory -g -a codex -a claude-code --skill devmemory --copy
@@ -110,7 +128,20 @@ Open a **new agent session** in the project you want to remember. If you are rec
 | Find an earlier decision | `$devmemory find rounding` | `/devmemory find rounding` |
 | Record progress before closing | `$devmemory save` | `/devmemory save` |
 
-`init` adds a marked block to `AGENTS.md` or an existing nonempty `AGENTS.override.md`. It sets up `CLAUDE.md` with an import or appends a block when the file already has its own rules. It preserves unrelated instructions and existing notes. Review the diff before committing any instruction files. DevMemory creates no commits.
+For other agents, ask in plain language. For example, send “Use the devmemory skill to run init --rules agents in this project.” For a new session send “Use the devmemory skill to run start and summarize the next step.” Skill menus and slash commands vary by client.
+
+### Choose project instructions
+
+The browser generates a prompt for all selected agents. To choose the files yourself, use these arguments. Keep the list comma-separated with no spaces.
+
+| Command | Instruction files to create or extend |
+| --- | --- |
+| `init --rules agents` | `AGENTS.md` |
+| `init` or `init --rules agents,claude` | `AGENTS.md` and `CLAUDE.md` |
+| `init --rules agents,gemini` | `AGENTS.md` and `GEMINI.md` |
+| `init --rules agents,claude,gemini` | All three files |
+
+The shared block goes into an existing nonempty `AGENTS.override.md` in preference to `AGENTS.md`. If your client ignores these files, call the skill explicitly. Claude Code gets an import in an empty file or a managed block in a file with existing rules. Gemini CLI gets its own managed block. Repeating setup can add files for new agents while preserving older instructions and local notes. Use `--dry-run` with `init` to preview the changes. DevMemory creates no commits.
 
 The instructions ask the agent to read a brief at the start and save progress after meaningful changes. This depends on the agent following those instructions and having file access. Use explicit `start` and `save` prompts if a session is about to end or you want to be sure.
 
@@ -122,7 +153,7 @@ The instructions ask the agent to read a brief at the start and save progress af
    > $devmemory save — We decided to store invoice totals in cents. No tests run. The next step is to test rounding at checkout.
 
 3. Open the same folder and branch in a fresh Claude Code session and send `/devmemory start`. You should see the rounding task. You can also use `$devmemory start` in a fresh Codex session.
-4. Ask for `/devmemory find cents` to check the earlier decision.
+4. In another agent such as OpenCode or Cursor, open the same checkout and ask “Use the devmemory skill to find cents in project memory.” You should see the earlier entry.
 
 ### What stays in the project
 
@@ -140,7 +171,7 @@ Each clone or worktree has separate local memory. Without Git, always run comman
 
 ## Use the memory tool directly
 
-Run these commands **from your project**, using the installed script. For Claude Code alone, replace `.agents` with `.claude` in the examples. The CLI uses English by default and Ukrainian on Ukrainian systems. Set `DEVMEMORY_LANG` to `en` or `uk` to override the language.
+Run these commands **from your project**, using the installed script. These examples use the shared `.agents` folder. For Claude Code alone, replace `.agents` with `.claude`. For other paths, use the [agent directory](docs/agents.md) and append `/scripts/devmemory.mjs`. The CLI uses English by default and Ukrainian on Ukrainian systems. Set `DEVMEMORY_LANG` to `en` or `uk` to override the language.
 
 **Windows PowerShell**
 
@@ -219,6 +250,8 @@ node "$dm" restore "/Volumes/Backup/Cafe.dmem"
 node "$dm" start
 ```
 
+If you switched agents, use the [same rules options](#choose-project-instructions) after the archive path. For example, `node "$dm" restore "$archive" --rules agents,gemini` restores your history and creates rules for Gemini CLI without creating a new Claude file. Without `--rules`, recovery retains the original shared and Claude defaults.
+
 `restore` recreates the notes and project instructions. It also reconnects the archive for subsequent saves. Keep one active writer per archive. If another checkout has changed it, DevMemory stops the update so you can review both versions.
 
 ## Troubleshooting
@@ -235,7 +268,7 @@ node "$dm" start
 
 ### Update or remove
 
-Review local edits before updating. Repeat the Skills CLI install command for the agents you use. To remove both installed copies, run the command below and review the confirmation prompt.
+Review local edits before updating. Use **Update & test** for an unmodified v1.0 installation or repeat the terminal install command. For removal, replace the example IDs with your own and review the confirmation prompt. Removing a shared folder can affect every client using it.
 
 ```sh
 npx skills@1.13.1 remove devmemory -g -a codex -a claude-code
@@ -245,6 +278,6 @@ Project files remain in place. To retire DevMemory from a project, verify your b
 
 ### Development
 
-Run `npm test` from a checkout of this repository with Node.js and Git installed. The tests use temporary projects and a loopback server. They cover setup, branch history, recovery, backup failures and request validation.
+Run `npm test` from a checkout of this repository with Node.js and Git installed. The tests use temporary projects and a loopback server. They cover the agent catalog, shared folders, project instructions, branch history, recovery, backup failures and request validation.
 
 The local installer includes [Manrope](https://github.com/googlefonts/manrope) under the [SIL Open Font License 1.1](web/Manrope-LICENSE.txt).
