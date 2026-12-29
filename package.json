@@ -1,13 +1,26 @@
 {
   "name": "devmemory-setup",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Local project memory across coding agents with a searchable Skills installer.",
-  "bin": { "devmemory-setup": "./setup.mjs" },
-  "engines": { "node": ">=22.20.0" },
-  "files": ["setup.mjs", "web/", "skills/"],
+  "bin": {
+    "devmemory-setup": "./setup.mjs"
+  },
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "files": [
+    "setup.mjs",
+    "web/",
+    "skills/",
+    "terminal.mjs",
+    "install-skill.mjs"
+  ],
   "scripts": {
     "start": "node setup.mjs",
-    "test": "node --test devmemory.test.mjs setup.test.mjs"
+    "test": "node --test devmemory.test.mjs setup.test.mjs terminal.test.mjs"
+  },
+  "dependencies": {
+    "skills": "1.13.1"
   }
 }

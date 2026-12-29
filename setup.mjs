@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {canAnimate,progress} from './terminal.mjs';
 import {createServer} from 'node:http';
 import {execFile, spawn} from 'node:child_process';
 import {promisify} from 'node:util';
@@ -84,20 +85,16 @@ async function install(home, ids, update) {
   }
   const needed = ids.filter(id=>state[id] !== 'installed');
   if (!needed.length) return state;
-  const args = ['--yes','skills@'+registry.version,'add','./skills/devmemory','-g',
-    ...needed.flatMap(id=>['-a',id]),'--skill','devmemory','--copy','--no-telemetry','--no-config','-y'];
-  // Prefer the npx distribution paired with the running Node executable, including Windows.
-  const native = join(dirname(process.execPath), process.platform === 'win32' ? '' : '../lib', 'node_modules/npm/bin/npx-cli.js');
-  const useNode = existsSync(native);
+  try { import.meta.resolve('skills'); }
+  catch { throw error(503,'Run npm ci --ignore-scripts in the extracted DevMemory folder, then restart setup.'); }
   const env = {...process.env, HOME:home, USERPROFILE:home, CLAUDE_CONFIG_DIR:join(home,'.claude'),
     CODEX_HOME:join(home,'.codex'), OPENCLAW_STATE_DIR:dirname(dirname(place(home,'openclaw'))),
     HERMES_HOME:dirname(dirname(place(home,'hermes-agent'))), DISABLE_TELEMETRY:'1'};
   try {
-    await exec(useNode ? process.execPath : 'npx', useNode ? [native,...args] : args,
+    await exec(process.execPath,[join(here,'install-skill.mjs'),...needed],
       {cwd:here,env,timeout:120000,windowsHide:true});
-  } catch (e) {
-    if (e.code === 'ENOENT') throw error(503, 'npx was not found. Install Node.js with npm and restart setup.');
-    throw error(503, 'Skills CLI could not finish. Check npm access and folder permissions, then retry or use the terminal command.');
+  } catch {
+    throw error(503,'Skills could not finish. Check the target folders and the installed dependencies.');
   }
   const current = status(home);
   if (ids.some(id=>current[id] !== 'installed')) throw error(409, 'The skill files could not be verified. Check the installation paths in the guide.');
@@ -154,7 +151,7 @@ async function bodyOf(req) {
   try { return JSON.parse(body); } catch { throw error(400,'Expected JSON.'); }
 }
 
-export async function startServer({home=homedir()}={}) {
+export async function startServer({home=homedir(),animate=(_,work)=>work()}={}) {
   const token = randomBytes(24).toString('hex');
   let origin, idle, busy = false;
   const close = () => {clearTimeout(idle); server.close();};
@@ -191,8 +188,16 @@ export async function startServer({home=homedir()}={}) {
       const ids = validated(body);
       busy = true;
       try {
-        if (req.url === '/api/install') return reply(200,await install(home,ids,body.update));
-        if (req.url === '/api/test') return reply(200,await checkMemory(home,ids,body.mode ?? 'sample',body.note));
+        if (req.url === '/api/install') {
+          const result=await animate('Installing with Skills',()=>install(home,ids,body.update));
+          if (animate===progress) console.log('DevMemory installed.');
+          return reply(200,result);
+        }
+        if (req.url === '/api/test') {
+          const result=await animate('Checking project memory',()=>checkMemory(home,ids,body.mode ?? 'sample',body.note));
+          if (animate===progress) console.log('Verified · 4/4 checks passed.');
+          return reply(200,result);
+        }
         throw error(404,'Not found.');
       } finally { busy = false; }
     } catch (err) {
@@ -206,12 +211,34 @@ export async function startServer({home=homedir()}={}) {
   return {url:origin+'/#'+token,close};
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
-  const {url} = await startServer();
-  console.log('DevMemory • Open this private setup link on this computer\n\n  ' + url + '\n\nPress Ctrl+C to stop. Setup closes after 15 minutes of inactivity.');
-  if (!process.argv.includes('--no-open')) {
-    const [app,...args] = process.platform === 'win32' ? ['rundll32.exe','url.dll,FileProtocolHandler',url]
-      : [process.platform === 'darwin' ? 'open' : 'xdg-open',url];
-    spawn(app,args,{detached:true,stdio:'ignore'}).on('error',()=>console.log('Open the link above in your browser.')).unref();
+async function main(argv) {
+  const args=argv.filter(arg=>arg!=='--no-animation');
+  const animate=progress;
+  if(args[0]==='--install') {
+    const update=args.includes('--update');
+    const ids=validated({agents:args.slice(1).filter(arg=>arg!=='--update')});
+    console.log('Agents · '+ids.map(id=>agents.get(id).name).join(', '));
+    await animate('Installing with Skills',()=>install(homedir(),ids,update));
+    console.log('DevMemory installed. Running a local handoff check.');
+    const data=await animate('Checking project memory',()=>checkMemory(homedir(),ids,'installed','Resume this project.'));
+    console.log('Verified · 4/4 checks passed. Open your project and ask the devmemory skill to run init --rules '+data.rules);
+    return;
   }
+  if(args.includes('--help') || args.some(arg=>arg!=='--no-open')) {
+    console.log('DevMemory setup [--no-open] [--no-animation]\nDevMemory setup --install codex claude-code [--update] [--no-animation]');
+    if(!args.includes('--help')) process.exitCode=1;
+    return;
+  }
+  if (canAnimate()) await progress('Opening setup',()=>new Promise(done=>setTimeout(done,850)));
+  const {url} = await startServer({animate});
+  console.log('DevMemory • Open this private setup link on this computer\n\n  ' + url + '\n\nPress Ctrl+C to stop. Setup closes after 15 minutes of inactivity.');
+  if (!args.includes('--no-open')) {
+    const [app,...params] = process.platform === 'win32' ? ['rundll32.exe','url.dll,FileProtocolHandler',url]
+      : [process.platform === 'darwin' ? 'open' : 'xdg-open',url];
+    spawn(app,params,{detached:true,stdio:'ignore'}).on('error',()=>console.log('Open the link above in your browser.')).unref();
+  }
+}
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
+  try { await main(process.argv.slice(2)); }
+  catch(err) { console.error('DevMemory • '+err.message); process.exitCode=1; }
 }

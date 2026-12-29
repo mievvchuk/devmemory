@@ -17,7 +17,7 @@ Install the skill once per computer. Enable it separately for each project. The 
 npx --yes github:mievvchuk/devmemory
 ```
 
-[Browser setup](#browser-setup) · [Skills CLI](#install-with-the-skills-cli) · [First session](#start-in-your-project) · [Encrypted backups](#back-up-before-reinstalling-your-os) · [Recovery](#restore-on-a-new-computer)
+[Animated terminal installer](#animated-terminal-installer) · [Browser setup](#browser-setup) · [Skills CLI](#install-with-the-skills-cli) · [First session](#start-in-your-project) · [Encrypted backups](#back-up-before-reinstalling-your-os) · [Recovery](#restore-on-a-new-computer)
 
 ![Searchable agent picker with Codex, Claude Code and Gemini CLI selected](docs/images/setup.png)
 
@@ -42,9 +42,10 @@ git --version
 
 Run the [quick start command](#devmemory) above. If the tab is already open, [choose your agents](#choose-where-to-install).
 
-To inspect the files first or use a computer without Git, [download the ZIP](https://github.com/mievvchuk/devmemory/archive/refs/heads/main.zip), extract it and open a terminal in the directory containing `setup.mjs`. Run this command.
+To inspect the files first or use a computer without Git, [download the ZIP](https://github.com/mievvchuk/devmemory/archive/refs/heads/main.zip), extract it and open a terminal in the directory containing `setup.mjs`. Run these commands.
 
 ```sh
+npm ci --ignore-scripts
 node setup.mjs
 ```
 
@@ -53,10 +54,11 @@ If you prefer Git, you can download and run the same installer from a terminal.
 ```sh
 git clone https://github.com/mievvchuk/devmemory.git
 cd devmemory
+npm ci --ignore-scripts
 node setup.mjs
 ```
 
-No `npm install` step is necessary. A browser tab opens on `127.0.0.1`. If it stays closed, open the full private link printed in the terminal on the same computer. Keep the terminal running while you use the page. To print the link without opening a tab, append `--no-open` to the launch command.
+The one-line npx launcher handles dependencies automatically. A browser tab opens on `127.0.0.1`. If it stays closed, open the full private link printed in the terminal on the same computer. Keep the terminal running while you use the page. To print the link without opening a tab, append `--no-open` to the launch command.
 
 ### Choose where to install
 
@@ -90,6 +92,18 @@ See the [full agent directory](docs/agents.md) for all 74 targets, installation 
 The installer creates a temporary project with the appropriate instruction files, runs `init` and `save` using one copy, then runs `start` and `find` in fresh processes through every distinct installed copy. It compares your note with the journal, each brief and each search result. It removes the temporary project afterward.
 
 These checks run local scripts. They do not open agent apps, make model calls or verify how each client discovers skills. Some clients need a restart, a trusted workspace or explicit permission to run tools. Try the [two-session example](#try-a-real-handoff) to verify the workflow inside your agent.
+
+## Animated terminal installer
+
+Use DevMemory 1.2 directly from a terminal to install for the listed agents and check the handoff without opening a browser.
+
+```sh
+npx --yes github:mievvchuk/devmemory --install codex claude-code
+```
+
+Supply one or more [agent IDs](docs/agents.md) after `--install`. For example, use `--install cursor gemini-cli opencode`. In an extracted checkout with dependencies installed, use `node setup.mjs --install codex`. Add `--update` to approve upgrading a pristine 1.0 installation. Preserve any local modifications before replacing a different copy.
+
+The browser and terminal launchers both call the Skills 1.13.1 library through `installSkills()`. The terminal logo pulses during installation and the four local checks. Use `--no-animation` for plain output. Narrow terminals, redirected logs and CI use plain output automatically. The standalone Skills CLI below controls its own display.
 
 ## Install with the Skills CLI
 
