@@ -4,6 +4,12 @@
 
 Install the skill once per computer. Enable it separately for each project. The memory tool runs locally with Node.js and needs no API key, database or background service.
 
+**Open the local installer** with Node.js 22.20.0+ and Git. This downloads and runs the setup page from this repository. Choose your agents in the browser, or try the memory check before installing anything.
+
+```sh
+npx --yes github:mievvchuk/devmemory
+```
+
 [Browser setup](#browser-setup) · [Skills CLI](#install-with-the-skills-cli) · [First session](#start-in-your-project) · [Encrypted backups](#back-up-before-reinstalling-your-os) · [Recovery](#restore-on-a-new-computer)
 
 ![DevMemory setup showing the Codex and Claude Code choices and the three local memory files](docs/images/setup.png)
@@ -27,7 +33,9 @@ git --version
 
 ### Open the installer
 
-[Download the ZIP](https://github.com/mievvchuk/devmemory/archive/refs/heads/main.zip), extract it and open a terminal in the directory containing `setup.mjs`. Run this command.
+Run the [quick start command](#devmemory) above. If the tab is already open, [choose your agents](#choose-where-to-install).
+
+To inspect the files first or use a computer without Git, [download the ZIP](https://github.com/mievvchuk/devmemory/archive/refs/heads/main.zip), extract it and open a terminal in the directory containing `setup.mjs`. Run this command.
 
 ```sh
 node setup.mjs
@@ -41,7 +49,7 @@ cd devmemory
 node setup.mjs
 ```
 
-No `npm install` step is necessary. A browser tab opens on `127.0.0.1`. If it stays closed, open the full private link printed in the terminal on the same computer. You can use `node setup.mjs --no-open` to print the link without opening a tab. Keep the terminal running while you use the page.
+No `npm install` step is necessary. A browser tab opens on `127.0.0.1`. If it stays closed, open the full private link printed in the terminal on the same computer. Keep the terminal running while you use the page. To print the link without opening a tab, append `--no-open` to the launch command.
 
 ### Choose where to install
 
