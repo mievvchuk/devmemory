@@ -2,6 +2,11 @@
 
 **Start in Codex, continue in Cursor and pick up the same task in Claude Code.** DevMemory keeps a short project map, the reasons behind decisions and the last handoff for each Git branch. Agents working in the same checkout can read the same notes.
 
+> **On Friday** you leave “Check how refunds round half a cent” on the refunds branch.
+> **On Monday** you open the same checkout in a different agent. Ask it to run `devmemory start` and pick up that exact test.
+
+[Try the branch demo](docs/compare.md#try-the-branch-test) · [DevMemory vs Claude-Mem](docs/compare.md) · [What’s new in 1.1](https://github.com/mievvchuk/devmemory/releases/tag/v1.1.0)
+
 The local installer lists **[74 coding agents](docs/agents.md)** from Skills 1.13.1, including Gemini CLI, GitHub Copilot, OpenCode, Windsurf and Cline.
 
 Install the skill once per computer. Enable it separately for each project. The memory tool runs locally with Node.js and needs no API key, database or background service.
