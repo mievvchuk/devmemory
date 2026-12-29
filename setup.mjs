@@ -225,7 +225,15 @@ async function main(argv) {
     return;
   }
   if(args.includes('--help') || args.some(arg=>arg!=='--no-open')) {
-    console.log('DevMemory setup [--no-open] [--no-animation]\nDevMemory setup --install codex claude-code [--update] [--no-animation]');
+    console.log([
+      'DevMemory • Choose agents in your browser',
+      '  npx mievvchuk/devmemory',
+      '  --no-open       Print the private link without opening a browser',
+      '  --no-animation  Use plain terminal output',
+      '',
+      'Terminal-only installation',
+      '  npx mievvchuk/devmemory --install codex claude-code [--update]'
+    ].join('\n'));
     if(!args.includes('--help')) process.exitCode=1;
     return;
   }

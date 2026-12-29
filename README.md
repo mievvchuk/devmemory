@@ -11,11 +11,13 @@ The local installer lists **[74 coding agents](docs/agents.md)** from Skills 1.1
 
 Install the skill once per computer. Enable it separately for each project. The memory tool runs locally with Node.js and needs no API key, database or background service.
 
-**Open the local installer** with Node.js 22.20.0+ and Git. This downloads and runs the setup page from this repository. Choose your agents in the browser, or try the memory check before installing anything.
+**One command opens the setup wizard.** Use Node.js 22.20.0+ and Git.
 
 ```sh
-npx --yes github:mievvchuk/devmemory
+npx mievvchuk/devmemory
 ```
+
+If npm asks for confirmation, review the GitHub source and press `y`. The DevMemory logo animates in your terminal and the local setup page opens in your browser. Keep the terminal open, choose your agents and click **Install & test**. You can also pick **Try without installing**. No agent names or flags are required.
 
 [Animated terminal installer](#animated-terminal-installer) · [Browser setup](#browser-setup) · [Skills CLI](#install-with-the-skills-cli) · [First session](#start-in-your-project) · [Encrypted backups](#back-up-before-reinstalling-your-os) · [Recovery](#restore-on-a-new-computer)
 
@@ -58,7 +60,7 @@ npm ci --ignore-scripts
 node setup.mjs
 ```
 
-The one-line npx launcher handles dependencies automatically. A browser tab opens on `127.0.0.1`. If it stays closed, open the full private link printed in the terminal on the same computer. Keep the terminal running while you use the page. To print the link without opening a tab, append `--no-open` to the launch command.
+The short command uses npm’s GitHub shorthand and handles dependencies automatically. Its full form is `npx github:mievvchuk/devmemory`. A browser tab opens on `127.0.0.1`. If it stays closed, open the full private link printed in the terminal on the same computer. Keep the terminal running while you use the page. To print the link without opening a tab, append `--no-open` to the launch command.
 
 ### Choose where to install
 
@@ -98,7 +100,7 @@ These checks run local scripts. They do not open agent apps, make model calls or
 Use DevMemory 1.2 directly from a terminal to install for the listed agents and check the handoff without opening a browser.
 
 ```sh
-npx --yes github:mievvchuk/devmemory --install codex claude-code
+npx mievvchuk/devmemory --install codex claude-code
 ```
 
 Supply one or more [agent IDs](docs/agents.md) after `--install`. For example, use `--install cursor gemini-cli opencode`. In an extracted checkout with dependencies installed, use `node setup.mjs --install codex`. Add `--update` to approve upgrading a pristine 1.0 installation. Preserve any local modifications before replacing a different copy.
