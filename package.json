@@ -1,0 +1,13 @@
+{
+  "name": "devmemory-setup",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local project memory for Codex and Claude Code with an interactive installer.",
+  "bin": { "devmemory-setup": "./setup.mjs" },
+  "engines": { "node": ">=22.20.0" },
+  "files": ["setup.mjs", "web/", "skills/"],
+  "scripts": {
+    "start": "node setup.mjs",
+    "test": "node --test devmemory.test.mjs setup.test.mjs"
+  }
+}

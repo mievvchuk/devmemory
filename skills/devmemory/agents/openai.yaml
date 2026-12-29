@@ -1,0 +1,4 @@
+interface:
+  display_name: "DevMemory"
+  short_description: "Project memory across Codex and Claude Code sessions"
+  default_prompt: "Use $devmemory to recall this project and show the next step."

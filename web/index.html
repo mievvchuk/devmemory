@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>DevMemory · Local setup</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/ui.css">
+  <script src="/ui.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" height="13" width="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><path d="M12 3v9m-6-6a9 9 0 1 0 12 0"/></symbol>
+  <symbol id="test" viewBox="0 0 24 24"><path d="M8 3h8M10 3v7L4 19a1.5 1.5 0 0 0 1.3 2h13.4A1.5 1.5 0 0 0 20 19l-6-9V3M8 14h8"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM13 3v6h6M8 13h7M8 17h4"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM2 10h20"/></symbol>
+</svg>
+<header class="top"><div class="wrap">
+  <div class="brand"><img src="/icon.svg" alt="" width="36" height="36">DevMemory<span>Setup</span></div>
+  <div class="tools"><span class="online" id="connection">Local server</span><button id="stopBtn"><svg><use href="#stop"/></svg>Exit</button></div>
+</div></header>
+<main class="wrap">
+<div id="workspace" class="layout">
+  <section class="controls">
+    <div class="steps" aria-label="Setup progress">
+      <button id="back" class="step current" aria-current="step"><span>1</span>Agents</button>
+      <i></i><div id="second" class="step"><span>2</span>Memory check</div>
+    </div>
+    <div id="pick">
+      <h1>Choose your agents</h1>
+      <p class="lead">Install DevMemory once for all your projects. Choose both agents to share context between them.</p>
+      <fieldset id="targets" disabled>
+        <legend class="sr-only">Install for</legend>
+        <label class="agent">
+          <input type="checkbox" value="codex" checked>
+          <span class="app-icon codex" aria-hidden="true">
+            <svg viewBox="0 0 34 34"><path d="M10 25c-5 0-8-4-8-8a8 8 0 0 1 5-8c2-6 11-7 15-3a8 8 0 0 1 8 9c4 7-3 15-10 13-4 3-9 1-10-3Z"/><path d="m10 13 4 4-4 4m8 0h6"/></svg>
+          </span>
+          <span class="name">Codex<code>$devmemory</code></span>
+          <span class="installed"></span><span class="box"><svg><use href="#check"/></svg></span>
+        </label>
+        <label class="agent">
+          <input type="checkbox" value="claude-code" checked>
+          <span class="app-icon claude" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><path d="m16 2 0 28M2 16h28M9 4l14 24M4 9l24 14M4 23 28 9M9 28 23 4"/></svg>
+          </span>
+          <span class="name">Claude Code<code>/devmemory</code></span>
+          <span class="installed"></span><span class="box"><svg><use href="#check"/></svg></span>
+        </label>
+      </fieldset>
+      <div class="actions">
+        <button class="primary" id="install" disabled><span>Install &amp; test</span><svg><use href="#arrow"/></svg></button>
+        <button class="secondary" id="trial" disabled><svg><use href="#test"/></svg>Try without installing</button>
+      </div>
+      <p class="caption" id="installHelp">Uses the Skills CLI to install in your user profile.</p>
+    </div>
+    <div id="review" hidden>
+      <h1>Test a handoff</h1>
+      <p class="lead" id="reviewInfo"></p>
+      <form id="tryForm">
+        <label for="note">Next step to remember</label>
+        <textarea id="note" maxlength="200" rows="3" required>Keep prices in cents. Test the checkout rounding rule.</textarea>
+        <div class="actions">
+          <button class="primary" id="again"><svg><use href="#test"/></svg>Run again</button>
+          <button type="button" class="secondary" id="done">Finish<svg><use href="#arrow"/></svg></button>
+        </div>
+      </form>
+      <p class="caption">This test uses temporary files and makes no AI calls.</p>
+      <section id="next" hidden><h2>Start in your project</h2><div id="commands"></div></section>
+    </div>
+    <p id="error" role="alert" hidden></p>
+    <p id="progress" role="status" class="sr-only"></p>
+  </section>
+  <aside class="visual" id="art">
+    <div class="diagram">
+      <img alt="Three separate layers for project facts, decisions and branch history" src="/layers.svg">
+    </div>
+    <div class="files">
+      <div class="panel-heading"><svg><use href="#folder"/></svg>.devmemory/</div>
+      <div class="filerow"><svg><use href="#file"/></svg>PROJECT.md<span>Project map</span></div>
+      <div class="filerow"><svg><use href="#file"/></svg>DECISIONS.md<span>Why things changed</span></div>
+      <div class="filerow"><svg><use href="#file"/></svg>sessions.jsonl<span>Branch history</span></div>
+    </div>
+  </aside>
+  <aside class="visual results" id="results" hidden aria-live="polite">
+    <div class="report-header"><span id="mode">Sandbox</span><span id="count"></span></div>
+    <div id="outcome"><span class="ok"><svg><use href="#check"/></svg></span><h2>Memory verified</h2></div>
+    <ol id="report"></ol>
+    <div class="readout"><div id="reader"></div><p id="saved"></p></div>
+  </aside>
+</div>
+<section id="complete" hidden>
+  <img src="/icon.svg" alt="" width="56" height="56">
+  <h1>Setup closed</h1>
+  <p class="lead" id="farewell"></p>
+</section>
+</main>
+<footer class="wrap">
+  <span><svg><use href="#lock"/></svg>Project notes stay on your device</span>
+  <a href="https://github.com/mievvchuk/devmemory#readme" target="_blank" rel="noreferrer">Installation guide <svg><use href="#arrow"/></svg></a>
+</footer>
+</body>
+</html>

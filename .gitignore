@@ -1,0 +1,8 @@
+.devmemory/
+*.dmem
+.env
+.env.*
+node_modules/
+.DS_Store
+*.tgz
+*.log
